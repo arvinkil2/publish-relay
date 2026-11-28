@@ -1,0 +1,43 @@
+name: publish-relay-drain
+
+# Drains the B2 publish queue into arvinkil2/news. Runs on GitHub's own
+# network, so it is unaffected by the publishing machine's egress faults.
+# Public repository: Actions minutes are free and unlimited here.
+# This workflow is triggered ONLY by schedule and manual dispatch.
+# Never add pull_request or fork triggers: secrets must stay unreachable
+# from untrusted code.
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: publish-relay-drain
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  drain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install boto3
+        run: pip install boto3
+      - name: Drain the publish queue
+        run: python drain.py
+        env:
+          B2_KEY_ID: ${{ secrets.B2_KEY_ID }}
+          B2_APP_KEY: ${{ secrets.B2_APP_KEY }}
+          NEWS_TOKEN: ${{ secrets.NEWS_TOKEN }}
+          B2_ENDPOINT: "https://s3.us-east-005.backblazeb2.com"
+          B2_REGION: "us-east-005"
+          B2_BUCKET: "kilambi-research"
+          QUEUE_PREFIX: "publish-queue/news/"
+          NEWS_REPO: "arvinkil2/news"
