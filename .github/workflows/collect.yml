@@ -1,0 +1,109 @@
+name: gas-collectors
+
+# Off-VM gas data collection. The collectors fetch recent data from
+# GIE, ENTSOG and National Gas and write the raw files into the
+# Backblaze B2 vault; the VM only reads the vault back. This runs on
+# GitHub's network because the VM's own egress drops these requests.
+# Public repository: Actions minutes are free and unlimited here.
+# This workflow is triggered ONLY by schedule and manual dispatch.
+# Never add pull_request or fork triggers: secrets must stay
+# unreachable from untrusted code.
+#
+# One workflow file carries three schedules; each job gates itself
+# on github.schedule so it runs only on its own cron entries (and on
+# every manual dispatch):
+#   gie:    "45 18 * * *" and "15 23 * * *"
+#           (after GIE's 19:30 and 23:00 CET publications, in UTC)
+#   entsog: "30 */6 * * *"
+#   natgas: "30 */6 * * *"
+
+on:
+  schedule:
+    - cron: "45 18 * * *"
+    - cron: "15 23 * * *"
+    - cron: "30 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gie:
+    if: github.event_name == 'workflow_dispatch' || github.schedule == '45 18 * * *' || github.schedule == '15 23 * * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    concurrency:
+      group: gas-collectors-gie
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install boto3
+        run: pip install boto3
+      - name: AGSI tail
+        run: python scripts/gie_tail.py agsi
+        env:
+          GIE_KEY: ${{ secrets.GIE_KEY || secrets.GIEKEY }}
+          B2_KEY_ID: ${{ secrets.B2_KEY_ID || secrets.KEYID }}
+          B2_APP_KEY: ${{ secrets.B2_APP_KEY || secrets.APPLICATIONKEY }}
+          B2_ENDPOINT: "https://s3.us-east-005.backblazeb2.com"
+          B2_REGION: "us-east-005"
+          B2_BUCKET: "kilambi-research"
+      - name: ALSI tail
+        if: always()
+        run: python scripts/gie_tail.py alsi
+        env:
+          GIE_KEY: ${{ secrets.GIE_KEY || secrets.GIEKEY }}
+          B2_KEY_ID: ${{ secrets.B2_KEY_ID || secrets.KEYID }}
+          B2_APP_KEY: ${{ secrets.B2_APP_KEY || secrets.APPLICATIONKEY }}
+          B2_ENDPOINT: "https://s3.us-east-005.backblazeb2.com"
+          B2_REGION: "us-east-005"
+          B2_BUCKET: "kilambi-research"
+
+  entsog:
+    if: github.event_name == 'workflow_dispatch' || github.schedule == '30 */6 * * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    concurrency:
+      group: gas-collectors-entsog
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install boto3
+        run: pip install boto3
+      - name: ENTSOG recent flows, main and UK
+        run: python scripts/entsog_recent.py
+        env:
+          B2_KEY_ID: ${{ secrets.B2_KEY_ID || secrets.KEYID }}
+          B2_APP_KEY: ${{ secrets.B2_APP_KEY || secrets.APPLICATIONKEY }}
+          B2_ENDPOINT: "https://s3.us-east-005.backblazeb2.com"
+          B2_REGION: "us-east-005"
+          B2_BUCKET: "kilambi-research"
+
+  natgas:
+    if: github.event_name == 'workflow_dispatch' || github.schedule == '30 */6 * * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: gas-collectors-natgas
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install boto3
+        run: pip install boto3
+      - name: National Gas GB recent
+        run: python scripts/natgas_recent.py
+        env:
+          B2_KEY_ID: ${{ secrets.B2_KEY_ID || secrets.KEYID }}
+          B2_APP_KEY: ${{ secrets.B2_APP_KEY || secrets.APPLICATIONKEY }}
+          B2_ENDPOINT: "https://s3.us-east-005.backblazeb2.com"
+          B2_REGION: "us-east-005"
+          B2_BUCKET: "kilambi-research"
