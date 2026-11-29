@@ -1,0 +1,49 @@
+name: gas-weather
+
+# Off-VM weather panel build for the EU Gas section. The five keyless
+# weather collectors (DWD, KNMI, Meteo-France, GeoSphere, GHCN) and the
+# panel builder run on GitHub's network because the VM's egress keeps
+# severing their downloads. scripts/weather_run.py pulls the banked raw
+# weather files down from the Backblaze B2 vault, runs the collectors
+# and the builder in the reproduced tree under scripts/, uploads new
+# or changed raw files and the three panel CSVs back to the vault, and
+# writes a run receipt to gas-storage/offvm-runs/weather/<UTC date>.json.
+# The VM only reads the vault back.
+# Public repository: Actions minutes are free and unlimited here.
+# This workflow is triggered ONLY by schedule and manual dispatch.
+# Never add pull_request or fork triggers: secrets must stay
+# unreachable from untrusted code.
+#
+# Schedule: "30 5 * * *" (05:30 UTC daily) — after the European morning
+# data publications, ahead of the day's first full site refresh cycle.
+
+on:
+  schedule:
+    - cron: "30 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  weather:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    concurrency:
+      group: gas-weather
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install boto3
+        run: pip install boto3
+      - name: Weather collectors and panel build
+        run: python scripts/weather_run.py
+        env:
+          B2_KEY_ID: ${{ secrets.B2_KEY_ID || secrets.KEYID }}
+          B2_APP_KEY: ${{ secrets.B2_APP_KEY || secrets.APPLICATIONKEY }}
+          B2_ENDPOINT: "https://s3.us-east-005.backblazeb2.com"
+          B2_REGION: "us-east-005"
+          B2_BUCKET: "kilambi-research"
