@@ -1,0 +1,59 @@
+symbol	role_in_scope
+NF2	merlin; canonical driver, 22q loss
+TMEM97	sigma-2 receptor; cholesterol/LDL axis; focus gene
+AKT1	non-NF2 driver (E17K), skull base
+MTOR	PI3K-AKT-mTOR pathway core
+SMO	Hedgehog driver, anterior skull base
+TRAF7	non-NF2 driver, skull base
+KLF4	non-NF2 driver (K409Q), secretory meningioma
+PIK3CA	non-NF2 driver, PI3K pathway
+SMARCB1	schwannomatosis / familial meningioma, INI1
+SMARCE1	familial multiple meningioma, clear-cell
+SUFU	Hedgehog repressor; Gorlin-associated meningioma
+TERT	promoter mutation; WHO CNS5 grade criterion
+CDKN2A	 homozygous deletion; WHO CNS5 grade 3 criterion
+CDKN2B	co-deleted with CDKN2A, 9p21
+SSTR2	somatostatin receptor 2; DOTATATE imaging/PRRT target
+NPC1	TMEM97 complex partner, lysosomal cholesterol egress
+PGRMC1	sigma-2 complex partner
+LDLR	TMEM97-associated LDL uptake
+POLR2A	non-NF2 driver, tuberculum sellae
+BAP1	germline predisposition, rhabdoid meningioma
+LZTR1	schwannomatosis predisposition
+YAP1	Hippo pathway effector
+WWTR1	TAZ; Hippo pathway effector
+PTEN	germline predisposition candidate, PI3K pathway
+CHEK2	candidate predisposition (to be verified)
+CREBBP	candidate (to be verified)
+POLE	candidate (to be verified)
+ARID1A	 SWI/SNF chromatin remodelling
+ARID1B	SWI/SNF chromatin remodelling
+KDM6A	histone demethylase, reported driver
+AKT3	PI3K pathway (to be verified)
+PIK3R1	PI3K regulatory subunit (to be verified)
+TRAF2	TRAF family (to be verified)
+MEN1	germline candidate (to be verified)
+WRN	germline candidate (to be verified)
+GLI1	Hedgehog effector
+PTCH1	Hedgehog receptor; Gorlin
+VEGFA	angiogenesis
+KDR	VEGF receptor 2
+FLT1	VEGF receptor 1
+MMP9	microenvironment / invasion
+CDH1	adhesion (to be verified)
+DMD	reported structural driver in meningioma (to be verified)
+PIK3R1	PI3K regulatory subunit driver (report 01)
+AKT3	PI3K pathway driver (report 01)
+PRKAR1A	reported driver (report 01)
+PTCH1	Hedgehog receptor (report 01)
+TP53	progression-associated (report 01)
+RB1	progression-associated (report 01)
+PBRM1	SWI/SNF (report 01)
+KDM5C	histone demethylase (report 01)
+KDM6A	histone demethylase (report 01)
+CHD2	chromatin (report 01)
+FOXM1	proliferative group marker (report 01)
+MYBL2	proliferative group marker (report 01)
+CDK4	cell-cycle, amplification (report 01)
+CDK6	cell-cycle, amplification (report 01)
+PGR	progesterone receptor, expression biomarker (report 01)
