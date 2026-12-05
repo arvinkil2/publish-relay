@@ -1,0 +1,39 @@
+name: meningioma-topup
+
+# Protein-depth top-up for the meningioma repository. Manual dispatch ONLY,
+# run after the main meningioma-data run. Never add pull_request, fork or
+# schedule triggers: B2 secrets must stay unreachable from untrusted code.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  topup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    concurrency:
+      group: meningioma-topup
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install boto3
+        run: pip install boto3
+      - name: Fetch protein-depth top-up and vault to B2
+        run: python scripts/meningioma_topup.py
+        env:
+          B2_KEY_ID: ${{ secrets.B2_KEY_ID || secrets.KEYID }}
+          B2_APP_KEY: ${{ secrets.B2_APP_KEY || secrets.APPLICATIONKEY }}
+          B2_BUCKET: kilambi-research
+      - name: Upload top-up manifest as run artifact (backup copy)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: meningioma-topup-manifest
+          path: manifests/topup_manifest.json
+          if-no-files-found: warn
