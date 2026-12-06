@@ -1,0 +1,43 @@
+name: meningioma-pride
+
+# PRIDE-results + corrected-isoforms pass for the meningioma repository:
+# PRIDE meningioma proteomics PROCESSED RESULT files only (raw instrument
+# files and spectra/peak files excluded by rule in the script) and TRUE
+# UniProt isoform sequences, correcting the patch's canonical-only defect.
+# Manual dispatch ONLY. Never add pull_request, fork or schedule triggers:
+# B2 secrets must stay unreachable from untrusted code.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pride:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    concurrency:
+      group: meningioma-pride
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install boto3
+        run: pip install boto3
+      - name: Run PRIDE results + isoforms pass and vault to B2
+        run: python scripts/meningioma_pride.py
+        env:
+          B2_KEY_ID: ${{ secrets.B2_KEY_ID || secrets.KEYID }}
+          B2_APP_KEY: ${{ secrets.B2_APP_KEY || secrets.APPLICATIONKEY }}
+          B2_BUCKET: kilambi-research
+          PRIDE_RESULTS_CAP_GB: "20"
+      - name: Upload pride manifest as run artifact (backup copy)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: meningioma-pride-manifest
+          path: manifests/pride_manifest.json
+          if-no-files-found: warn
