@@ -1,0 +1,41 @@
+name: meningioma-gaps
+
+# Gaps pass for the meningioma repository: lands CORUM (real data, content
+# validated; earlier attempts vaulted HTML) and the CCDS protein/nucleotide
+# FASTAs (real current filenames from the live NCBI directory listing).
+# Manual dispatch ONLY. Never add pull_request, fork or schedule triggers:
+# B2 secrets must stay unreachable from untrusted code.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gaps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    concurrency:
+      group: meningioma-gaps
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install boto3
+        run: pip install boto3
+      - name: Run gaps pass and vault to B2
+        run: python scripts/meningioma_gaps.py
+        env:
+          B2_KEY_ID: ${{ secrets.B2_KEY_ID || secrets.KEYID }}
+          B2_APP_KEY: ${{ secrets.B2_APP_KEY || secrets.APPLICATIONKEY }}
+          B2_BUCKET: kilambi-research
+      - name: Upload gaps manifest as run artifact (backup copy)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: meningioma-gaps-manifest
+          path: manifests/gaps_manifest.json
+          if-no-files-found: warn
