@@ -132,8 +132,15 @@ CORUM_KEYS_TXT = [f"{COMPLETION}/complexes/corum/allComplexes.txt",
 
 
 def corum_header_ok(text_head):
-    """The CORUM complexes table header carries these column names."""
-    return "ComplexName" in text_head and "subunits" in text_head.lower()
+    """Accept both CORUM header spellings: the classic allComplexes.txt
+    header (ComplexName, with a subunits column) and the current
+    FastAPI / Zenodo snake_case header (complex_id, complex_name,
+    synonyms, organism, ...). The first gaps run downloaded the real
+    table three times and rejected it on the classic spelling alone."""
+    low = text_head.lower()
+    if "complexname" in low.replace("_", "") and "subunits" in low:
+        return True
+    return "complex_id" in low and "complex_name" in low and "organism" in low
 
 
 def corum_zip_ok(raw):
