@@ -204,12 +204,27 @@ def rcsb_shortlist_and_download(rows):
                             "known_inhibitor_chemotype": c[3]} for c in chosen]
         for c in chosen:
             pdb_id = c[0]
-            attempt(lambda pdb_id=pdb_id: save(
-                f"structures/{pdb_id}.pdb",
-                fetch(f"https://files.rcsb.org/download/{pdb_id}.pdb", binary=True),
-                "RCSB PDB", f"files.rcsb.org/download/{pdb_id}.pdb",
-                note=f"shortlisted structure for {gene}"), f"PDB download {pdb_id}")
+            attempt(lambda pdb_id=pdb_id, gene=gene: download_structure(pdb_id, gene),
+                    f"PDB download {pdb_id}")
     return shortlist
+
+
+def download_structure(pdb_id, gene):
+    """Legacy PDB format first; newer entries are mmCIF-only (the .pdb
+    URL 404s), so fall back to the .cif file and record the format in
+    the note. Local gemmi conversion to PDB happens on landing."""
+    try:
+        save(f"structures/{pdb_id}.pdb",
+             fetch(f"https://files.rcsb.org/download/{pdb_id}.pdb", binary=True),
+             "RCSB PDB", f"files.rcsb.org/download/{pdb_id}.pdb",
+             note=f"shortlisted structure for {gene} (PDB format)")
+    except urllib.error.HTTPError as e:
+        if e.code != 404:
+            raise
+        save(f"structures/{pdb_id}.cif",
+             fetch(f"https://files.rcsb.org/download/{pdb_id}.cif", binary=True),
+             "RCSB PDB", f"files.rcsb.org/download/{pdb_id}.cif",
+             note=f"shortlisted structure for {gene} (mmCIF only; no legacy PDB)")
 
 
 # ---------------------------------------------------------------- ChEMBL
