@@ -1,0 +1,22 @@
+name: meningioma-compound-cdk6
+
+on:
+  workflow_dispatch:
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install boto3
+        run: pip install boto3
+      - name: Fetch CDK6/CDK4 structures, ChEMBL activities and control SDFs to B2
+        env:
+          B2_KEY_ID: ${{ secrets.KEYID }}
+          B2_APP_KEY: ${{ secrets.APPLICATIONKEY }}
+          B2_BUCKET: kilambi-research
+        run: python scripts/compound_cdk6_fetch.py
