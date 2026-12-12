@@ -5,11 +5,16 @@
 Rebuild of the original sequential fetcher (2026-12-12): the sequential
 run moved at ~0.8 MB/s (342 parts in ~4 h) because each 32 MiB part was
 fetched and uploaded strictly one at a time. This version pulls parts
-with 12 concurrent worker threads: each worker fetches one 32 MiB part
+with 6 concurrent worker threads: each worker fetches one 32 MiB part
 from PRIDE by HTTP Range into memory, hashes it (MD5), uploads it as
 its fixed part number of a B2 multipart upload, and records the ETag.
-At most ~12 parts (~384 MiB) exist in memory at once; nothing lands on
-runner disk.
+At most ~6 parts (~192 MiB) exist in memory at once; nothing lands on
+runner disk. (The first parallel build used 12 workers; PRIDE refused
+connections under that concurrency and one part exhausted its retry
+ladder inside a refusal burst, failing run 48964640844 at 14.6%.
+Rebuilt 2026-12-12 at Arvin's direction: 6 workers, 12 attempts per
+part, and a backoff ladder long enough to ride out a multi-minute
+refusal burst.)
 
 Verification (nothing is trusted from the fetch side alone):
 - served size (HEAD on source) == PRIDE-listed size, checked at start;
@@ -25,7 +30,7 @@ Verification (nothing is trusted from the fetch side alone):
   HEAD-verified (size, stored x-amz-meta-sha256, composite ETag) and
   the intermediate is deleted.
 
-Any verification failure exits nonzero. A part that exhausts its 5
+Any verification failure exits nonzero. A part that exhausts its 12
 attempts fails the run loudly. A final RESULT JSON line is printed.
 
 Env: B2_KEY_ID, B2_APP_KEY (required), B2_BUCKET (default
@@ -47,8 +52,8 @@ INTER_KEY = FINAL_KEY + ".streaming"
 PART = 32 * 1024 * 1024  # 32 MiB
 NPARTS = -(-EXPECTED // PART)  # 1581
 READ_CHUNK = 8 * 1024 * 1024
-MAX_ATTEMPTS = 5
-WORKERS = 12
+MAX_ATTEMPTS = 12
+WORKERS = 6
 UA = {"User-Agent": "meningioma-research/1.0 (kilambi research data acquisition)"}
 
 _s3 = None
@@ -76,8 +81,15 @@ def log(rec):
     print(json.dumps(rec), flush=True)
 
 
+BACKOFF_LADDER = [5, 10, 20, 40, 80, 120, 180, 240, 300, 300, 300]
+
+
 def backoff(attempt):
-    return min(60, 3 * (2 ** (attempt - 1)))
+    """Wait before retry `attempt` (1-based). The ladder sums to ~28
+    minutes across 11 waits, so a part can ride out a multi-minute
+    PRIDE refusal burst instead of dying inside one."""
+    idx = min(attempt - 1, len(BACKOFF_LADDER) - 1)
+    return BACKOFF_LADDER[idx]
 
 
 FAILED = threading.Event()
@@ -406,7 +418,7 @@ def main():
               "elapsed_s": round(elapsed),
               "avg_rate_MBps": round(EXPECTED / max(1.0, elapsed) / 1e6, 2),
               "method": "GitHub Actions: streamed PRIDE->B2, 32 MiB "
-                        "ranged parts, 12 parallel workers, no "
+                        "ranged parts, 6 parallel workers, no "
                         "runner-disk copy; verified by B2 read-back "
                         "SHA-1 vs PRIDE published SHA-1; sha256 "
                         "metadata set via server-side multipart copy",
