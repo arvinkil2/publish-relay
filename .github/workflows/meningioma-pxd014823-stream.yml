@@ -1,0 +1,40 @@
+name: meningioma-pxd014823-stream
+
+# PXD014823 Php.msf (18,812,665,856 bytes) streamed PRIDE -> B2 on a
+# GitHub runner: the VM's egress moves this file at ~0.3-2.5 MB/s
+# (days); the runner streams it in 32 MiB ranged parts, never landing
+# on runner disk, and vaults it at
+# meningioma/v1/pride-results/PXD014823/Php.msf with SHA-256 metadata,
+# verified against PRIDE's published SHA-1.
+# Shares the meningioma-pride concurrency group with the PXD014852
+# workflow so the two PRIDE streams never run at the same time
+# (PRIDE refused connections under 12-way concurrency on 2026-12-12).
+# Manual dispatch ONLY. Never add pull_request, fork or schedule
+# triggers: B2 secrets must stay unreachable from untrusted code.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  stream:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    concurrency:
+      group: meningioma-pride
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install boto3
+        run: pip install boto3
+      - name: Stream PXD014823 Php.msf from PRIDE to B2
+        env:
+          B2_KEY_ID: ${{ secrets.B2_KEY_ID || secrets.KEYID }}
+          B2_APP_KEY: ${{ secrets.B2_APP_KEY || secrets.APPLICATIONKEY }}
+          B2_BUCKET: kilambi-research
+        run: python scripts/pxd014823_stream_fetch.py
